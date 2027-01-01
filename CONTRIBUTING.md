@@ -99,7 +99,9 @@ sync, there is a test asserting it (see
 
 ### Python
 
-- Target Python 3.9+; the CI matrix covers 3.9 through 3.13.
+- Target Python 3.10+. 3.9 reached end-of-life in October 2025 and is no
+  longer available on `ubuntu-latest`, so it cannot be tested in CI; the
+  matrix covers 3.10 through 3.13.
 - **Validate input and fail loudly.** A calculator that silently substitutes a
   demo product for an unparseable payload is worse than one that crashes. Use
   exit code `2` for bad input, `1` for "computed but with caveats", `0` for a

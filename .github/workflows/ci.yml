@@ -16,7 +16,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+        # Python 3.9 is EOL (Oct 2025) and is no longer provisionable on
+        # ubuntu-latest, so the job fails in setup-python rather than in the
+        # tests. 3.10 is the oldest version this project tests and supports.
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
 

@@ -80,7 +80,7 @@ numbers with exit code 0. If you use the calculator skills, upgrade.
 - `tests/` — 285 tests covering fee bands, tier boundaries, price-band and
   surcharge edges, referral tiers, input validation, CLI exit codes, shell-script
   behaviour, skill frontmatter, `_meta.json` schema and README coverage.
-- `.github/workflows/ci.yml` — Python matrix 3.9–3.13, `pyflakes`, `shellcheck`,
+- `.github/workflows/ci.yml` — Python matrix 3.10–3.13, `pyflakes`, `shellcheck`,
   `bash -n`, metadata validation, and a rate-card freshness warning.
 - `pyproject.toml` with pytest and ruff configuration.
 - `CONTRIBUTING.md`, `SECURITY.md`, this changelog, and a "Data currency and
