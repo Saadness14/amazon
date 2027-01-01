@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-tests:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Python 3.9 is EOL (Oct 2025) and is no longer provisionable on
+        # ubuntu-latest, so the job fails in setup-python rather than in the
+        # tests. 3.10 is the oldest version this project tests and supports.
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install test dependencies
+        run: python -m pip install --upgrade pip pytest pyflakes
+
+      - name: Lint with pyflakes
+        run: |
+          python -m pyflakes \
+            amazon-fba-calculator/scripts/calculator.py \
+            tariff-calculator-amazon/scripts/calculator.py \
+            tariff-calculator-amazon/scripts/hs_lookup.py \
+            tests/
+
+      - name: Run tests
+        run: python -m pytest tests/ -q
+
+      - name: Smoke-test the CLIs
+        run: |
+          python amazon-fba-calculator/scripts/calculator.py --help
+          python amazon-fba-calculator/scripts/calculator.py --demo --strict || test $? -eq 1
+          python tariff-calculator-amazon/scripts/calculator.py --help
+          python tariff-calculator-amazon/scripts/calculator.py --demo
+          python tariff-calculator-amazon/scripts/hs_lookup.py "wireless earbuds"
+
+  shell:
+    name: Shell scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+
+      - name: shellcheck
+        run: |
+          shellcheck --severity=warning \
+            amazon-keyword-research/scripts/research.sh \
+            amazon-listing-optimization/scripts/fetch-listing.sh \
+            amazon-ppc-campaign/scripts/fetch-competitor.sh
+
+      - name: Syntax check
+        run: |
+          bash -n amazon-keyword-research/scripts/research.sh
+          bash -n amazon-listing-optimization/scripts/fetch-listing.sh
+          bash -n amazon-ppc-campaign/scripts/fetch-competitor.sh
+
+  rate-card-freshness:
+    name: Rate card freshness
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Warn when the bundled rate card is more than 400 days old
+        run: |
+          python - <<'PY'
+          import importlib.util
+          import sys
+          from datetime import date
+
+          spec = importlib.util.spec_from_file_location(
+              "fba", "amazon-fba-calculator/scripts/calculator.py"
+          )
+          module = importlib.util.module_from_spec(spec)
+          sys.modules["fba"] = module
+          spec.loader.exec_module(module)
+
+          as_of = date.fromisoformat(module.RATE_CARD_AS_OF)
+          age = (date.today() - as_of).days
+          print(f"Bundled FBA rate card as of {as_of} ({age} days old)")
+          if age > 400:
+              print(
+                  "::warning::The bundled FBA rate card is over 400 days old. "
+                  "Amazon revises US fulfillment fees each January, and again "
+                  "around mid-April and mid-October. Refresh RATE_CARDS and "
+                  "RATE_CARD_AS_OF."
+              )
+          PY
+
+  metadata:
+    name: Skill metadata
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pytest
+        run: python -m pip install --upgrade pip pytest
+
+      - name: Validate frontmatter, _meta.json, and README coverage
+        run: python -m pytest tests/test_skills_metadata.py -q

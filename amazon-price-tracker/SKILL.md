@@ -1,18 +1,16 @@
 ---
-nexscope:
-  name: "Amazon Price Tracker"
-  category: "Monitoring & Alerts"
-  version: "1.0.0"
-  author: "Nexscope AI"
-  tags:
-    - "amazon"
-    - "price-tracking"
-    - "monitoring"
-    - "competitor-analysis"
-  model: "any"
-  tokens: "~2000"
-  keywords:
-    - "amazon price tracker"
+name: amazon-price-tracker
+description: "Price monitoring for Amazon sellers — competitor price changes, Buy Box ownership history, and promotion/lightning-deal detection."
+metadata:
+  nexscope:
+    category: "Monitoring & Alerts"
+    version: "1.0.0"
+    tags:
+      - "amazon"
+      - "price-tracking"
+      - "monitoring"
+      - "competitor-analysis"
+      - "amazon price tracker"
 ---
 
 # Amazon Price Tracker

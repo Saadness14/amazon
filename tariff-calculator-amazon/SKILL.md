@@ -1,82 +1,69 @@
 ---
 name: tariff-calculator-amazon
-version: 1.0.0
+version: 2.0.0
+description: "Landed-cost calculator for Amazon importers. Computes FOB, freight, insurance, CIF, MFN duty, Section 301 additional duty, trade-agreement reductions, VAT/GST, clearance and port fees, and landed cost per unit for any origin and destination route."
 author: Nexscope AI
-description: "Universal tariff calculator for Amazon sellers. Calculate import duties, landed costs, and VAT/GST for any trade route. Supports CN→US, CN→EU, US→EU, EU→US, US→CN and custom origin/destination pairs. Includes Section 301 tariffs, trade agreement rates (USMCA, EVFTA), and HS code lookup. No API key required."
 metadata: {"nexscope":{"emoji":"💰","category":"ecommerce"}}
 ---
 
 # Tariff Calculator — Amazon 💰
 
-Universal tariff and landed cost calculator for international Amazon sellers.
+Landed-cost calculator for international Amazon sellers.
 
 ## Installation
 
 ```bash
-npx skills add nexscope-ai/eCommerce-Skills --skill tariff-calculator-amazon -g
+npx skills add nexscope-ai/Amazon-Skills --skill tariff-calculator-amazon -g
 ```
 
-## Features
+## What it computes
 
-- **Universal Trade Routes** — Any origin to any destination
-- **Tariff Rate Lookup** — HS code → duty rate
-- **Section 301 Tariffs** — US additional duties on China imports
-- **VAT/GST Calculation** — EU, UK, CA, AU, CN rates
-- **Landed Cost** — Complete cost breakdown
-- **HS Code Matcher** — Product description → HS code suggestions
-- **Trade Agreements** — USMCA, EVFTA, RCEP preferential rates
+- **CIF** — FOB + international freight + insurance.
+- **MFN duty** — from a bundled duty table by HS chapter and destination, or
+  from a rate you supply.
+- **Section 301** — additional US duty on China-origin goods. Read from
+  `scripts/hs_lookup.py`, which is the single source of truth, so the lookup
+  tool and the calculator can never disagree.
+- **Trade agreements** — USMCA, EVFTA, AUSFTA, KORUS reductions.
+- **VAT/GST** — EU member-state rates, UK, CA GST, AU GST, JP, IN; or your own
+  rate. Supports treating VAT as recoverable.
+- **Landed cost and per-unit landed cost**, plus a de minimis check.
 
-## Supported Trade Routes
+Always reports its caveats: unknown HS sections, blended VAT fallbacks, de
+minimis thresholds, and trade-agreement eligibility all surface as warnings
+rather than being silently absorbed.
 
-| Route | Key Tariffs | VAT/GST |
-|-------|-------------|---------|
-| 🇨🇳 → 🇺🇸 China → USA | Section 301 (7.5-25%) | N/A |
-| 🇨🇳 → 🇪🇺 China → EU | Standard duties | 19-22% |
-| 🇨🇳 → 🇬🇧 China → UK | Standard duties | 20% |
-| 🇺🇸 → 🇪🇺 USA → EU | Standard duties | 19-22% |
-| 🇪🇺 → 🇺🇸 EU → USA | Standard duties | N/A |
-| 🇺🇸 → 🇨🇳 USA → China | Retaliatory tariffs | 13% VAT |
-| 🇨🇳 → 🇨🇦 China → Canada | Standard duties | 5% GST |
-| 🇨🇳 → 🇦🇺 China → Australia | Standard duties | 10% GST |
-| **Custom** | User-defined | User-defined |
+## Input
 
-## Section 301 Tariffs (China → USA)
+Unknown fields are rejected so a typo cannot silently fall back to a default.
 
-| HS Chapter | Products | Additional Rate |
-|------------|----------|-----------------|
-| 84xx | Computers, machinery | 25% |
-| 85xx | Electronics (some) | 0-25% |
-| 94xx | Furniture, lighting | 25% |
-| 95xx | Toys | 25% |
-| 61/62 | Apparel | 7.5% |
-| 64xx | Footwear | 7.5% |
-| 42xx | Bags, accessories | 7.5% |
+| Field | Type | Notes |
+|-------|------|-------|
+| `hs_code` | string | At least 4 digits. Required. |
+| `origin_country` | string | ISO code, default `CN`. |
+| `destination_country` | string | ISO code or `EU`. EU member states are mapped to the EU bucket automatically. |
+| `destination_eu_country` | string | Optional; disambiguates the EU VAT rate. |
+| `fob_value` | number | Required, > 0. |
+| `quantity` | integer | Required, > 0. |
+| `currency` | string | `USD` (default), `EUR`, `GBP`, `CAD`, `AUD`, `CNY`, `JPY`. |
+| `unit_weight_kg` | number | Used to estimate freight when `freight_cost` is 0. |
+| `shipping_method` | string | `sea` (default), `air`, `express`. |
+| `freight_cost` | number | Total freight; 0 triggers an estimate plus a warning. |
+| `insurance_rate` | number | Fraction, default `0.003`. |
+| `customs_clearance`, `port_fees`, `inland_freight`, `other_fees` | number | Fixed costs, default 0. |
+| `custom_duty_rate` | number | Fraction (e.g. `0.047`), overrides the duty table. |
+| `custom_vat_rate` | number | Fraction (e.g. `0.19`), overrides the VAT table. |
+| `vat_recoverable` | boolean | `true` excludes VAT from landed cost when you can reclaim it. |
 
-## Landed Cost Formula
-
-```
-Landed Cost = 
-    FOB Value
-  + International Freight
-  + Insurance
-  + Import Duty
-  + VAT/GST (if applicable)
-  + Customs Clearance
-  + Port Fees
-  + Inland Freight
-```
+A nested `{"product": {...}, "shipping": {...}}` form is also accepted.
 
 ## Usage
 
-### Basic Calculation
-
 ```bash
-python3 scripts/calculator.py
-```
+# Demo shipment
+python3 scripts/calculator.py --demo
 
-### With Parameters
-
-```bash
+# Inline JSON
 python3 scripts/calculator.py '{
   "hs_code": "8518300000",
   "origin_country": "CN",
@@ -85,18 +72,8 @@ python3 scripts/calculator.py '{
   "quantity": 500,
   "freight_cost": 200.00
 }'
-```
 
-### HS Code Lookup
-
-```bash
-python3 scripts/hs_lookup.py "wireless earbuds"
-python3 scripts/hs_lookup.py "bluetooth speaker"
-```
-
-### Custom Trade Route
-
-```bash
+# Custom duty and VAT rates for a specific route
 python3 scripts/calculator.py '{
   "hs_code": "9503009000",
   "origin_country": "VN",
@@ -107,67 +84,84 @@ python3 scripts/calculator.py '{
   "custom_duty_rate": 0.047,
   "custom_vat_rate": 0.19
 }'
+
+# From a file, or from stdin
+python3 scripts/calculator.py --file shipment.json
+cat shipment.json | python3 scripts/calculator.py -
+
+# Machine-readable output; non-zero exit when caveats exist
+python3 scripts/calculator.py '{"hs_code":"8518300000","fob_value":1000,"quantity":100}' --json --strict
 ```
 
-## Output Example
+### Exit codes
 
-```
-💰 Tariff & Landed Cost Report
+| Code | Meaning |
+|------|---------|
+| `0` | Calculated. |
+| `1` | Calculated with caveats and `--strict` was passed. |
+| `2` | Invalid or missing input. |
 
-Product: Wireless Bluetooth Earbuds
-HS Code: 8518300000
-Route: China 🇨🇳 → USA 🇺🇸
+## HS code lookup
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-📦 Cost Breakdown
-
-FOB Value               $  5,000.00
-International Freight   $    200.00
-Insurance               $     15.00
-CIF Value               $  5,215.00
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-🏛️ Duties & Taxes
-
-Base Duty (0.0%)        $      0.00
-Section 301 (0.0%)      $      0.00
-Total Duty              $      0.00
-Customs Clearance       $    150.00
-Port Fees               $     50.00
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-💵 Landed Cost Summary
-
-Total Landed Cost       $  5,515.00
-Per Unit Cost           $     11.03
+```bash
+python3 scripts/hs_lookup.py "wireless earbuds"
+python3 scripts/hs_lookup.py 8518
+python3 scripts/hs_lookup.py --json "bluetooth speaker"
 ```
 
-## Trade Agreement Support
+Exit codes: `0` match found, `1` no match, `2` usage error. Run with no
+argument and it prints usage rather than guessing a query.
 
-| Agreement | Countries | Benefit |
-|-----------|-----------|---------|
-| USMCA | US, Mexico, Canada | Reduced/zero duties |
-| EVFTA | EU, Vietnam | Reduced duties |
-| RCEP | Asia-Pacific | Reduced duties |
-| UK-Japan | UK, Japan | Reduced duties |
+## Output example
 
-## Custom Configuration
-
-Create a custom config for your routes:
-
-```json
-{
-  "default_origin": "CN",
-  "default_destination": "US",
-  "include_insurance": true,
-  "insurance_rate": 0.003,
-  "customs_fee": 150,
-  "port_fee": 50
-}
 ```
+**Tariff & Landed Cost Report**
+
+**Product**: Wireless Bluetooth Earbuds
+**HS code**: 8518300000
+**Route**: CN -> US
+**Quantity**: 500 units
+**Currency**: USD
+
+  FOB value              $  5,000.00
+  International freight  $    200.00
+  Insurance              $     15.00
+  CIF value              $  5,215.00
+  Section 301 duty       $    391.13
+  Customs clearance      $    150.00
+  Port fees              $     50.00
+  Inland freight         $    100.00
+  -----------------------------------
+  Landed cost            $  5,906.13
+  Per unit               $     11.81
+
+  Total tariff rate : 7.50%
+  VAT rate          : 0.00%
+```
+
+## Trade agreement support
+
+| Agreement | Route | Benefit |
+|-----------|-------|---------|
+| USMCA | MX/CA → US | Full duty elimination |
+| EVFTA | VN → EU | 50% reduction |
+| AUSFTA | AU → US | Full duty elimination |
+| KORUS | KR → US | Full duty elimination |
+
+Eligibility depends on rules of origin and supporting documentation. The report
+warns whenever an agreement is applied.
+
+## Limitations — read this before acting on the numbers
+
+The bundled HS table and duty rates are an **illustrative subset**, not a
+customs database. Rates are dated (`RATES_AS_OF` in `scripts/calculator.py`) and
+Section 301 exclusions change frequently and are product-specific. Treat the
+output as an estimate for planning and **confirm classification and duty with a
+licensed customs broker before placing a purchase order**.
+
+VAT is included in landed cost by default. VAT-registered sellers can usually
+reclaim it — pass `"vat_recoverable": true` to exclude it and get the
+cost-of-goods view.
 
 ---
 

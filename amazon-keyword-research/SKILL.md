@@ -69,14 +69,28 @@ Run the bundled script to collect Amazon autocomplete suggestions:
 - Queries Amazon's autocomplete API with the seed keyword
 - Expands with prefixes: "best [keyword]", "cheap [keyword]", "top [keyword]"
 - Expands with a-z suffixes: "[keyword] a", "[keyword] b", ... "[keyword] z"
-- Returns deduplicated, sorted list of real search suggestions — one per line
+- Throttles between requests (override with `KEYWORD_RESEARCH_DELAY`, default `0.3` seconds)
+- Returns a deduplicated, sorted list of suggestions, one per line, capped at 60
+
+**Exit codes — check these before analysing:**
+
+| Code | Meaning | What to do |
+|------|---------|------------|
+| `0` | Suggestions found | Proceed |
+| `1` | No suggestions returned | The seed keyword may be too obscure, or every request was throttled |
+| `2` | Usage error, or **every** request failed | Network or blocking problem — do **not** read this as "no demand" |
+
+A `2` means no data was collected. Reporting it as zero demand is the one
+mistake this script is designed to prevent: status and per-request messages go
+to stderr, and only suggestions go to stdout.
 
 **Why this matters:** Amazon autocomplete reflects what real shoppers are actually typing. These aren't guesses — they're demand signals directly from Amazon's search engine. The prefix and alphabet expansion catches long-tail terms that basic autocomplete misses, which are often lower competition and higher intent.
 
 Example:
 ```bash
 <skill>/scripts/research.sh "portable blender" us
-# Returns 100-200 long-tail keywords
+# Suggestion count and request stats are printed to stderr;
+# up to 60 deduplicated keywords are printed to stdout.
 ```
 
 For multi-marketplace research, run the script once per marketplace.
