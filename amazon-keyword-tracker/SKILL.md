@@ -1,19 +1,17 @@
 ---
-nexscope:
-  name: "Amazon Keyword Tracker"
-  category: "Search & SEO"
-  version: "1.0.0"
-  author: "Nexscope AI"
-  tags:
-    - "amazon"
-    - "keyword-tracking"
-    - "ranking"
-    - "seo"
-    - "monitoring"
-  model: "any"
-  tokens: "~2000"
-  keywords:
-    - "amazon keyword tracker"
+name: amazon-keyword-tracker
+description: "Keyword rank monitoring for Amazon listings — position tracking over time, SERP change detection, and competitor movement alerts across marketplaces."
+metadata:
+  nexscope:
+    category: "Search & SEO"
+    version: "1.0.0"
+    tags:
+      - "amazon"
+      - "keyword-tracking"
+      - "ranking"
+      - "seo"
+      - "monitoring"
+      - "amazon keyword tracker"
 ---
 
 # Amazon Keyword Tracker

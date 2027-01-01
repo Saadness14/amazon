@@ -44,8 +44,24 @@ temp/
 # Build outputs
 dist/
 build/
+out/
 
 # Skill development artifacts
 *.test.md
 test-results/
 .skill-cache/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.venv/
+venv/
+*.egg-info/
